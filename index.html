@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Master Agent Cloud</title>
+<style>
+  :root { --bg:#edf1f7; --card:#fff; --text:#1c2a44; --muted:#526482; --blue:#194cca; --green:#138a4b; --red:#c62828; --border:#d7e0ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:1180px; margin:0 auto; padding:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(15,28,56,.05); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .between { justify-content:space-between; }
+  h1 { margin:0; font-size:22px; }
+  .badge { font-size:12px; padding:4px 10px; border-radius:999px; font-weight:600; background:#e8eef8; color:var(--text); }
+  .badge.on { background:#dcf5e7; color:#0f6b3a; }
+  .badge.off { background:#fde8e8; color:#a61b1b; }
+  input, select, button { font:inherit; padding:9px 11px; border-radius:7px; border:1px solid #c5d1e4; }
+  input, select { background:#fff; color:var(--text); }
+  .grow { flex:1; min-width:210px; }
+  button { cursor:pointer; background:#f4f7fc; color:var(--text); font-weight:600; }
+  button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.start { background:var(--green); color:#fff; border-color:var(--green); }
+  button.danger { background:var(--red); color:#fff; border-color:var(--red); }
+  .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:10px; }
+  .tab { padding:8px 14px; border-radius:8px; background:#dde5f2; border:none; }
+  .tab.active { background:var(--blue); color:#fff; }
+  .table-wrap { overflow-x:auto; max-height:58vh; overflow-y:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #eef2f8; white-space:nowrap; }
+  th { position:sticky; top:0; background:#f7f9fd; z-index:1; }
+  td.wrap-cell { white-space:normal; min-width:180px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .modal-bg { position:fixed; inset:0; background:rgba(10,18,34,.55); display:none; align-items:center; justify-content:center; padding:14px; z-index:50; }
+  .modal-bg.open { display:flex; }
+  .modal { background:#fff; border-radius:12px; max-width:640px; width:100%; max-height:90vh; overflow-y:auto; padding:18px; }
+  .field { margin-bottom:10px; }
+  .field label { display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:4px; }
+  .field input { width:100%; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:640px) { .grid2 { grid-template-columns:1fr; } h1 { font-size:19px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Login Card -->
+  <div id="loginCard" class="card" style="max-width:460px;margin:40px auto;display:none">
+    <h1 style="margin-bottom:6px">Master Agent Cloud</h1>
+    <p class="muted" style="margin-top:0">Enter your Render API URL and Panel Password once.</p>
+    <div class="field"><label>Render Backend URL</label><input id="cfgUrl" placeholder="https://master-agent-api.onrender.com"></div>
+    <div class="field"><label>Panel Password</label><input id="cfgPass" type="password" placeholder="PANEL_PASSWORD"></div>
+    <button class="primary" style="width:100%" onclick="saveAuth()">Connect</button>
+    <p id="loginErr" class="muted" style="color:#c62828"></p>
+  </div>
+
+  <!-- Main Dashboard -->
+  <div id="app" style="display:none">
+    <div class="card">
+      <div class="row between">
+        <div class="row">
+          <h1>Master Agent</h1>
+          <span id="workerBadge" class="badge off">Studio Runner: Offline</span>
+          <span id="runBadge" class="badge">Paused</span>
+        </div>
+        <div class="row">
+          <button id="toggleRunBtn" class="start" onclick="toggleRun()">Start</button>
+          <button onclick="openSettings()">Settings</button>
+          <button onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <input id="reelUrl" class="grow" placeholder="Paste Instagram Reel link (https://www.instagram.com/reel/...)">
+        <select id="rateSelect">
+          <option value="10">0.1% (1 / 1,000)</option>
+          <option value="20">0.2% (1 / 500)</option>
+          <option value="30">0.3% (3 / 1,000)</option>
+          <option value="40">0.4% (1 / 250)</option>
+          <option value="50">0.5% (1 / 200)</option>
+          <option value="60">0.6% (3 / 500)</option>
+          <option value="70">0.7% (7 / 1,000)</option>
+          <option value="80">0.8% (1 / 125)</option>
+          <option value="90">0.9% (9 / 1,000)</option>
+          <option value="100" selected>1.0% (1 / 100)</option>
+        </select>
+        <button onclick="testViews()">Test Views</button>
+        <button onclick="openCommentsModal()">Add Comments</button>
+        <button class="primary" onclick="queueReel()">Queue Reel</button>
+      </div>
+      <div id="statusBar" class="muted" style="margin-top:8px">Connected.</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('jobs', this)">Jobs</button>
+      <button class="tab" onclick="showTab('logs', this)">Log</button>
+      <button class="tab" onclick="showTab('ah', this)">Account History</button>
+      <button class="tab" onclick="showTab('accounts', this)">Accounts</button>
+    </div>
+
+    <!-- Jobs Tab -->
+    <div id="tab-jobs" class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Reel</th><th>Rate</th><th>Status</th><th>Legs</th><th>Baseline → Latest</th><th>Likes / Comments</th><th>Action</th></tr></thead>
+        <tbody id="jobsBody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Log Tab -->
+    <div id="tab-logs" class="card" style="display:none">
+      <div class="row between" style="margin-bottom:8px">
+        <select id="logFilter" onchange="renderTables()"><option value="All Reels">All Reels</option></select>
+        <button onclick="clearLogs()">Clear Log</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Time</th><th>Reel</th><th>Event</th><th>Views</th><th>Likes</th><th>Comments</th><th>Details</th></tr></thead>
+        <tbody id="logsBody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Account History Tab -->
+    <div id="tab-ah" class="card" style="display:none">
+      <div class="row between" style="margin-bottom:8px">
+        <div class="row">
+          <select id="ahFilter" onchange="renderTables()"><option value="All Reels">All Reels</option></select>
+          <input id="ahSearch" placeholder="Search account..." oninput="renderTables()">
+        </div>
+        <button onclick="clearAH()">Clear History</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Time</th><th>Reel</th><th>Account</th><th>Status</th><th>Views</th><th>Likes</th><th>Comments</th></tr></thead>
+        <tbody id="ahBody"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Accounts Tab -->
+    <div id="tab-accounts" class="card" style="display:none">
+      <div id="accSummary" class="muted" style="margin-bottom:8px"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Account Name</th><th>Role</th><th>Account ID</th></tr></thead>
+        <tbody id="accBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal-bg">
+  <div class="modal">
+    <h2 style="margin-top:0">Cloud Settings</h2>
+    <div class="field"><label>Main account(s) to skip (comma-separated, must NOT like Reels)</label><input id="sExcluded" placeholder="main1, bro1_main"></div>
+    <div class="grid2">
+      <div class="field"><label>Delay between likes (sec)</label><input id="sDelay" type="number" value="25"></div>
+      <div class="field"><label>View check interval (sec, 300 = 5m)</label><input id="sInterval" type="number" value="300"></div>
+    </div>
+    <div class="field"><label>Reader account (leave blank to rotate 1 → bottom automatically)</label><input id="sReader"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Comments Modal -->
+<div id="commentsModal" class="modal-bg">
+  <div class="modal">
+    <h2 style="margin-top:0">Comments — <span id="cmCode"></span></h2>
+    <div class="grid2">
+      <div class="field"><label>Number of comments</label><input id="cmCount" type="number" value="1"></div>
+      <div class="field"><label>Specific Account (blank = current)</label><input id="cmAcc"></div>
+    </div>
+    <div class="field"><label>Comment text (single line; use | to separate multiple)</label><input id="cmText" placeholder="Fire! | Clean edit | W video"></div>
+    <div class="grid2">
+      <div class="field"><label>Start at Views</label><input id="cmStart" type="number" value="7000"></div>
+      <div class="field"><label>Spread up to Views</label><input id="cmEnd" type="number" value="10000"></div>
+    </div>
+    <div class="field"><label>Optional PKT Time (HH:MM 24h, blank = anytime)</label><input id="cmTime" placeholder="16:30"></div>
+    <div class="row between" style="margin-bottom:10px">
+      <button onclick="testComment()">Test 1 Comment</button>
+      <div class="row">
+        <button onclick="closeModal('commentsModal')">Close</button>
+        <button class="primary" onclick="saveComments()">Save Comments</button>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:200px"><table>
+      <thead><tr><th>Views</th><th>Account</th><th>Status</th><th>Comment</th><th></th></tr></thead>
+      <tbody id="cmList"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = ts => ts ? new Date(ts * 1000).toLocaleString() : '';
+const fmtNum = n => (typeof n === 'number') ? n.toLocaleString() : '';
+let state = { jobs:[], logs:[], history:[], accounts:[], settings:{}, running:false };
+let activeCode = '';
+
+function apiBase(){ return (localStorage.getItem('ma_url') || '').replace(/\/+$/, ''); }
+function apiPass(){ return localStorage.getItem('ma_pass') || ''; }
+
+async function api(path, method='GET', body=null){
+  const opts = { method, headers:{ 'Authorization': 'Bearer ' + apiPass(), 'Content-Type': 'application/json' } };
+  if(body !== null) opts.body = JSON.stringify(body);
+  const res = await fetch(apiBase() + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.detail || data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+async function saveAuth(){
+  const u = document.getElementById('cfgUrl').value.trim().replace(/\/+$/, '');
+  const p = document.getElementById('cfgPass').value.trim();
+  if(!u || !p) return;
+  localStorage.setItem('ma_url', u);
+  localStorage.setItem('ma_pass', p);
+  try{
+    await api('/api/overview');
+    document.getElementById('loginCard').style.display='none';
+    document.getElementById('app').style.display='block';
+    refresh();
+  }catch(e){
+    document.getElementById('loginErr').textContent = 'Connection failed: ' + e.message;
+  }
+}
+
+function logout(){ localStorage.removeItem('ma_pass'); location.reload(); }
+
+function showTab(name, btn){
+  ['jobs','logs','ah','accounts'].forEach(t => document.getElementById('tab-'+t).style.display = t===name ? 'block' : 'none');
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+async function refresh(){
+  if(!apiBase() || !apiPass()) return;
+  try{
+    state = await api('/api/overview');
+    renderTables();
+  }catch(e){
+    document.getElementById('statusBar').textContent = 'Refresh error: ' + e.message;
+  }
+}
+
+function renderTables(){
+  const wb = document.getElementById('workerBadge');
+  wb.textContent = state.worker_online ? "Brother's Studio: Online" : "Brother's Studio: Offline";
+  wb.className = 'badge ' + (state.worker_online ? 'on' : 'off');
+  const rb = document.getElementById('runBadge');
+  rb.textContent = state.running ? 'Running' : 'Paused';
+  rb.className = 'badge ' + (state.running ? 'on' : '');
+  const tb = document.getElementById('toggleRunBtn');
+  tb.textContent = state.running ? 'Pause' : 'Start';
+  tb.className = state.running ? '' : 'start';
+
+  document.getElementById('jobsBody').innerHTML = state.jobs.map(j => `
+    <tr>
+      <td><b>${esc(j.shortcode)}</b></td>
+      <td>${(j.rate_bps/100).toFixed(1)}%</td>
+      <td>${esc(j.status)}${j.last_error ? `<div class="muted" style="color:#c62828">${esc(j.last_error)}</div>`:''}</td>
+      <td>${j.done_legs ?? '-'} / ${j.total_legs ?? '-'}</td>
+      <td>${fmtNum(j.baseline_views)} &rarr; ${fmtNum(j.latest_views)}</td>
+      <td>${fmtNum(j.video_likes)} / ${fmtNum(j.video_comments)}</td>
+      <td>
+        <button onclick="openCommentsModal('${esc(j.shortcode)}')">Comments</button>
+        <button class="danger" onclick="deleteJob('${esc(j.shortcode)}')">Remove</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="7" class="muted">No active jobs.</td></tr>';
+
+  // Log filter
+  const logReels = ['All Reels', ...new Set(state.logs.map(x => x.shortcode))];
+  const lf = document.getElementById('logFilter');
+  const curLf = lf.value || 'All Reels';
+  lf.innerHTML = logReels.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+  lf.value = logReels.includes(curLf) ? curLf : 'All Reels';
+  const fLogs = state.logs.filter(x => lf.value === 'All Reels' || x.shortcode === lf.value);
+  document.getElementById('logsBody').innerHTML = fLogs.map(x => `
+    <tr>
+      <td>${esc(fmtTime(x.created_at))}</td>
+      <td>${esc(x.shortcode)}</td>
+      <td>${esc(x.event)}</td>
+      <td>${fmtNum(x.views)}</td>
+      <td>${fmtNum(x.video_likes)}</td>
+      <td>${fmtNum(x.video_comments)}</td>
+      <td class="wrap-cell">${esc(x.details)}</td>
+    </tr>`).join('');
+
+  // Account history filter
+  const ahReels = ['All Reels', ...new Set(state.history.map(x => x.shortcode))];
+  const af = document.getElementById('ahFilter');
+  const curAf = af.value || 'All Reels';
+  af.innerHTML = ahReels.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+  af.value = ahReels.includes(curAf) ? curAf : 'All Reels';
+  const q = document.getElementById('ahSearch').value.trim().toLowerCase();
+  const fAh = state.history.filter(x => (af.value === 'All Reels' || x.shortcode === af.value) && (!q || x.account_name.toLowerCase().includes(q)));
+  document.getElementById('ahBody').innerHTML = fAh.map(x => `
+    <tr>
+      <td>${esc(fmtTime(x.created_at))}</td>
+      <td>${esc(x.shortcode)}</td>
+      <td>${esc(x.account_name)}</td>
+      <td>${esc(x.status)}</td>
+      <td>${fmtNum(x.views)}</td>
+      <td>${fmtNum(x.video_likes)}</td>
+      <td>${fmtNum(x.video_comments)}</td>
+    </tr>`).join('');
+
+  // Accounts
+  const ready = state.accounts.filter(a => a.role === 'Ready').length;
+  document.getElementById('accSummary').textContent = `Total: ${state.accounts.length} | Ready: ${ready} | Excluded: ${state.accounts.length - ready}`;
+  document.getElementById('accBody').innerHTML = state.accounts.map(a => `
+    <tr><td>${a.idx}</td><td>${esc(a.name)}</td><td>${esc(a.role)}</td><td class="muted">${esc(a.id)}</td></tr>`).join('');
+}
+
+async function toggleRun(){
+  await api('/api/toggle-run', 'POST', { running: !state.running });
+  refresh();
+}
+
+async function queueReel(){
+  const url = document.getElementById('reelUrl').value.trim();
+  const rate_bps = Number(document.getElementById('rateSelect').value);
+  try{
+    const r = await api('/api/submit-reel', 'POST', { url, rate_bps });
+    document.getElementById('reelUrl').value = '';
+    document.getElementById('statusBar').textContent = `Queued ${r.shortcode} at ${(rate_bps/100).toFixed(1)}%`;
+    refresh();
+  }catch(e){ alert(e.message); }
+}
+
+async function deleteJob(sc){
+  await api('/api/delete-job', 'POST', { shortcode: sc });
+  refresh();
+}
+
+async function clearLogs(){
+  if(!confirm('Clear Log?')) return;
+  await api('/api/clear-logs', 'POST', { shortcode: document.getElementById('logFilter').value });
+  refresh();
+}
+
+async function clearAH(){
+  if(!confirm('Clear Account History?')) return;
+  await api('/api/clear-account-history', 'POST', { shortcode: document.getElementById('ahFilter').value });
+  refresh();
+}
+
+async function pollTask(taskId){
+  for(let i=0; i<60; i++){
+    await new Promise(r => setTimeout(r, 1500));
+    const t = await api('/api/task/' + taskId);
+    if(t.status === 'done') return t.result;
+    if(t.status === 'failed') throw new Error(t.error || 'Task failed');
+  }
+  throw new Error('Timed out waiting for Brother Laptop Studio.');
+}
+
+async function testViews(){
+  const url = document.getElementById('reelUrl').value.trim();
+  if(!url) return alert('Paste a Reel link first.');
+  document.getElementById('statusBar').textContent = 'Checking live views via Brother Laptop...';
+  try{
+    const { task_id, shortcode } = await api('/api/test-views', 'POST', { url });
+    const res = await pollTask(task_id);
+    const msg = `${shortcode}: ${fmtNum(res.views)} views | ${fmtNum(res.likeCount)} likes | ${fmtNum(res.commentCount)} comments`;
+    document.getElementById('statusBar').textContent = msg;
+    alert(msg);
+  }catch(e){
+    document.getElementById('statusBar').textContent = e.message;
+    alert(e.message);
+  }
+}
+
+function openSettings(){
+  document.getElementById('sExcluded').value = state.settings.excluded_accounts || '';
+  document.getElementById('sDelay').value = state.settings.delay_seconds || '25';
+  document.getElementById('sInterval').value = state.settings.views_interval_seconds || '300';
+  document.getElementById('sReader').value = state.settings.reader_account || '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+async function saveSettings(){
+  await api('/api/settings', 'POST', {
+    excluded_accounts: document.getElementById('sExcluded').value,
+    delay_seconds: Number(document.getElementById('sDelay').value),
+    views_interval_seconds: Number(document.getElementById('sInterval').value),
+    reader_account: document.getElementById('sReader').value,
+  });
+  closeModal('settingsModal');
+  refresh();
+}
+
+async function openCommentsModal(codeOpt){
+  let sc = codeOpt || '';
+  if(!sc){
+    const m = document.getElementById('reelUrl').value.match(/\/reels?\/([A-Za-z0-9_-]+)/i);
+    if(m) sc = m[1];
+  }
+  if(!sc) return alert('Paste a Reel link or click Comments on a job first.');
+  activeCode = sc;
+  document.getElementById('cmCode').textContent = sc;
+  document.getElementById('commentsModal').classList.add('open');
+  loadCommentsList();
+}
+
+async function loadCommentsList(){
+  const res = await api('/api/comments?shortcode=' + encodeURIComponent(activeCode));
+  document.getElementById('cmList').innerHTML = res.comments.map(c => `
+    <tr>
+      <td>${fmtNum(c.trigger_views)}</td>
+      <td>${esc(c.used_account || c.preferred_account || 'Auto')}</td>
+      <td>${esc(c.status)}</td>
+      <td class="wrap-cell">${esc(c.comment_text)}</td>
+      <td><button onclick="delComment(${c.id})">X</button></td>
+    </tr>`).join('');
+}
+
+async function delComment(id){
+  await api('/api/delete-comment', 'POST', { id });
+  loadCommentsList();
+}
+
+async function saveComments(){
+  const raw = document.getElementById('cmText').value.trim();
+  const texts = raw.split('|').map(s => s.trim()).filter(Boolean);
+  if(!texts.length) return alert('Enter comment text.');
+  const count = Math.max(1, Math.min(200, Number(document.getElementById('cmCount').value) || texts.length));
+  const vStart = Math.max(0, Number(document.getElementById('cmStart').value) || 0);
+  const vEnd = Math.max(vStart, Number(document.getElementById('cmEnd').value) || vStart);
+  const pref = document.getElementById('cmAcc').value.trim();
+  const tRaw = document.getElementById('cmTime').value.trim();
+  let trigAt = null;
+  if(tRaw){
+    const m = tRaw.match(/^(\d{1,2}):(\d{2})$/);
+    if(!m) return alert('Enter PKT time as HH:MM (e.g. 16:30).');
+    const now = new Date();
+    // Convert PKT (UTC+5) to UTC timestamp
+    const pktNow = new Date(now.getTime() + 5*3600*1000);
+    const dt = new Date(Date.UTC(pktNow.getUTCFullYear(), pktNow.getUTCMonth(), pktNow.getUTCDate(), Number(m[1])-5, Number(m[2])));
+    if(dt.getTime() < now.getTime() - 120000) dt.setUTCDate(dt.getUTCDate() + 1);
+    trigAt = dt.getTime() / 1000;
+  }
+  const comments = [];
+  for(let i=0; i<count; i++){
+    const tv = (count === 1 || vEnd <= vStart) ? vStart : Math.round(vStart + (vEnd - vStart) * i / (count - 1));
+    comments.push({ comment_text: texts[i % texts.length], trigger_views: tv, trigger_at: trigAt, preferred_account: pref });
+  }
+  await api('/api/add-comments', 'POST', { shortcode: activeCode, comments });
+  document.getElementById('cmText').value = '';
+  loadCommentsList();
+}
+
+async function testComment(){
+  const raw = document.getElementById('cmText').value.trim();
+  const text = raw.split('|').map(s => s.trim()).find(Boolean);
+  if(!text) return alert('Type a comment first.');
+  document.getElementById('statusBar').textContent = 'Posting 1 test comment via Brother Laptop...';
+  try{
+    const { task_id } = await api('/api/test-comment', 'POST', {
+      url: 'https://www.instagram.com/reel/' + activeCode + '/',
+      text,
+      preferred_account: document.getElementById('cmAcc').value.trim(),
+    });
+    const res = await pollTask(task_id);
+    alert(`Comment posted via ${res.accountName}!`);
+  }catch(e){ alert(e.message); }
+}
+
+if(apiBase() && apiPass()){
+  document.getElementById('app').style.display = 'block';
+  refresh();
+} else {
+  document.getElementById('loginCard').style.display = 'block';
+}
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>

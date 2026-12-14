@@ -132,7 +132,6 @@
     padding: 12px;
     min-height: 480px;
   }
-  /* Mini Agents Canvas & Console */
   .map-canvas-wrap {
     background: #0d1628;
     border-radius: 4px 4px 0 0;
@@ -157,7 +156,6 @@
     white-space: pre-wrap;
     word-break: break-all;
   }
-  /* Table styling */
   .table-wrap {
     max-height: 460px;
     overflow: auto;
@@ -188,7 +186,6 @@
     font-size: 12px;
     color: var(--muted);
   }
-  /* Modal */
   .modal-bg {
     position: fixed;
     inset: 0;
@@ -218,16 +215,19 @@
 </head>
 <body>
 <div class="wrap">
-  <!-- Auth Screen -->
-  <div id="loginCard" style="display:none; max-width:440px; margin:60px auto; background:#fff; padding:24px; border-radius:6px; border:1px solid #bcc9db;">
-    <h2 style="margin-top:0;">Master Agent Login</h2>
-    <div class="field"><label>Render URL</label><input id="cfgUrl" placeholder="https://master-agent-api.onrender.com"></div>
-    <div class="field"><label>Password</label><input id="cfgPass" type="password"></div>
-    <button class="accent" style="width:100%" onclick="saveAuth()">Connect</button>
-    <div id="loginErr" style="color:#c62828; font-size:12px; margin-top:8px;"></div>
+  <!-- Auth Screen: Only asks for Password -->
+  <div id="loginCard" style="display:none; max-width:380px; margin:80px auto; background:#fff; padding:28px; border-radius:8px; border:1px solid #bcc9db; box-shadow:0 4px 12px rgba(15,28,56,.08);">
+    <h2 style="margin-top:0; color:#1c2a44; font-size:20px;">Master Agent</h2>
+    <p style="color:var(--muted); font-size:13px; margin-top:-4px; margin-bottom:16px;">Enter your panel password to continue.</p>
+    <div class="field">
+      <label>Password</label>
+      <input id="cfgPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') saveAuth()">
+    </div>
+    <button class="accent" style="width:100%; padding:10px;" onclick="saveAuth()">Log In</button>
+    <div id="loginErr" style="color:#c62828; font-size:12px; margin-top:10px;"></div>
   </div>
 
-  <!-- Dashboard -->
+  <!-- Main Dashboard -->
   <div id="mainDashboard" style="display:none;">
     <div class="header">
       <div>
@@ -239,6 +239,7 @@
         <button onclick="toggleStudio('show')">Show Studio</button>
         <button onclick="toggleStudio('hide')">Hide Studio</button>
         <button onclick="openSettings()">Studio Settings</button>
+        <button onclick="logout()">Logout</button>
       </div>
     </div>
 
@@ -425,6 +426,9 @@
 </div>
 
 <script>
+// PERMANENT DEFAULT RENDER URL (change only if your URL is different)
+const DEFAULT_RENDER_URL = 'https://master-agent-cloud.onrender.com';
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtTime = ts => ts ? new Date(ts * 1000).toLocaleTimeString() : '';
 const fmtFullTime = ts => ts ? new Date(ts * 1000).toLocaleString() : '';
@@ -434,8 +438,12 @@ let state = { running:false, worker_online:false, jobs:[], logs:[], history:[], 
 let activeTab = 'miniAgents';
 let commentsReel = '';
 
-function apiBase(){ return (localStorage.getItem('ma_url') || '').replace(/\/+$/, ''); }
-function apiPass(){ return localStorage.getItem('ma_pass') || ''; }
+function apiBase(){ 
+  return (localStorage.getItem('ma_url') || DEFAULT_RENDER_URL).replace(/\/+$/, ''); 
+}
+function apiPass(){ 
+  return localStorage.getItem('ma_pass') || ''; 
+}
 
 async function api(path, method='GET', body=null){
   const opts = { method, headers:{ 'Authorization': 'Bearer ' + apiPass(), 'Content-Type': 'application/json' } };
@@ -447,10 +455,8 @@ async function api(path, method='GET', body=null){
 }
 
 async function saveAuth(){
-  const u = document.getElementById('cfgUrl').value.trim().replace(/\/+$/, '');
   const p = document.getElementById('cfgPass').value.trim();
-  if(!u || !p) return;
-  localStorage.setItem('ma_url', u);
+  if(!p) return;
   localStorage.setItem('ma_pass', p);
   try {
     await api('/api/overview');
@@ -458,8 +464,13 @@ async function saveAuth(){
     document.getElementById('mainDashboard').style.display = 'block';
     refresh();
   } catch(e) {
-    document.getElementById('loginErr').textContent = 'Connection failed: ' + e.message;
+    document.getElementById('loginErr').textContent = 'Login failed: ' + e.message;
   }
+}
+
+function logout(){ 
+  localStorage.removeItem('ma_pass'); 
+  location.reload(); 
 }
 
 function showTab(name, btn){
@@ -475,35 +486,36 @@ function showTab(name, btn){
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 
 async function refresh(){
-  if(!apiBase() || !apiPass()) return;
+  if(!apiPass()) return;
   try {
     state = await api('/api/overview');
     render();
   } catch(e) {
-    document.getElementById('statusLine').textContent = 'Refresh error: ' + e.message;
+    if(String(e.message).includes('401') || String(e.message).includes('password')){
+      logout();
+    } else {
+      document.getElementById('statusLine').textContent = 'Sync error: ' + e.message;
+    }
   }
 }
 
 function render(){
-  // Run button state
   const btn = document.getElementById('runBtn');
   btn.textContent = state.running ? 'Pause' : 'Start';
   btn.className = state.running ? '' : 'start-btn';
 
-  // Subtitle
   document.getElementById('endpointLabel').textContent =
-    `Cloud server running at ${apiBase()} (Worker: ${state.worker_online ? 'Online' : 'Offline'})`;
+    `Cloud server connected via Render (Studio Worker: ${state.worker_online ? 'Online' : 'Offline'})`;
 
-  // Render Console Log in Mini Agents tab
+  // Mini Agents Console log
   const logBox = document.getElementById('consoleLog');
   const logLines = state.logs.slice(0, 150).reverse().map(l => {
-    const t = fmtFullTime(l.created_at);
     return `[${esc(l.event)}] ${esc(l.shortcode)}: ${l.views !== null ? fmtNum(l.views) + ' views' : ''}${l.video_likes !== null ? ' | ' + fmtNum(l.video_likes) + ' likes' : ''} ${esc(l.details)}`;
   });
   logBox.textContent = logLines.join('\n') || '[System] Master Agent ready. Click Start to begin running queued Reels.';
   logBox.scrollTop = logBox.scrollHeight;
 
-  // Render Jobs
+  // Jobs table
   document.getElementById('jobsBody').innerHTML = state.jobs.map(j => `
     <tr>
       <td><b>${esc(j.shortcode)}</b></td>
@@ -514,7 +526,7 @@ function render(){
       <td style="color:#c62828;">${esc(j.last_error || '')}</td>
     </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No active jobs.</td></tr>';
 
-  // Render Workers
+  // Workers table
   document.getElementById('workersBody').innerHTML = `
     <tr>
       <td>brother-studio-worker</td>
@@ -523,7 +535,7 @@ function render(){
       <td>${fmtTime(state.worker_last_seen)}</td>
     </tr>`;
 
-  // Render Log Tab
+  // Log Tab
   const logReels = ['All Reels', ...new Set(state.logs.map(x => x.shortcode))];
   const lf = document.getElementById('logFilter');
   const curLf = lf.value || 'All Reels';
@@ -541,7 +553,7 @@ function render(){
       <td>${esc(x.details)}</td>
     </tr>`).join('');
 
-  // Render Account History
+  // Account History
   const ahReels = ['All Reels', ...new Set(state.history.map(x => x.shortcode))];
   const af = document.getElementById('ahFilter');
   const curAf = af.value || 'All Reels';
@@ -560,7 +572,7 @@ function render(){
       <td>${fmtNum(x.video_comments)}</td>
     </tr>`).join('');
 
-  // Render Accounts
+  // Accounts Tab
   const ready = state.accounts.filter(a => a.role === 'Ready').length;
   document.getElementById('accSummary').textContent = `Total: ${state.accounts.length} | Ready for liking: ${ready} | Excluded: ${state.accounts.length - ready}`;
   document.getElementById('accBody').innerHTML = state.accounts.map(a => `
@@ -584,7 +596,6 @@ async function queueReel(){
 }
 
 async function clearJobs(){
-  const active = state.jobs.filter(j => ['waiting_madara','active','finishing'].includes(j.status));
   for(const j of state.jobs){
     if(!['waiting_madara','active','finishing'].includes(j.status)){
       await api('/api/delete-job', 'POST', { shortcode: j.shortcode });
@@ -712,7 +723,7 @@ function toggleStudio(act){
   alert(`Studio is running silently in the background on your brother's laptop (${act}).`);
 }
 
-// Canvas Topology Animation (Exact match of agent_map.py)
+// Canvas Topology Animation
 const canvas = document.getElementById('agentCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas(){
@@ -728,7 +739,6 @@ function drawAgentMap(){
   const now = performance.now() / 1000;
   const mid = w / 2;
 
-  // Master Agent header box
   ctx.fillStyle = '#1b2c47';
   ctx.strokeStyle = '#72bfff';
   ctx.lineWidth = 2;
@@ -743,7 +753,6 @@ function drawAgentMap(){
   ctx.textBaseline = 'middle';
   ctx.fillText('MASTER AGENT', mid, 39);
 
-  // Statuses
   const agents = [
     { name: 'Schedule Agent', state: state.running ? (state.jobs.some(j => j.status === 'waiting_madara') ? 'Running' : 'Waiting for Reel') : 'Paused', hue: '#49e3c1' },
     { name: 'Reel Views Agent', state: state.running ? (state.jobs.some(j => j.status === 'active') ? 'Running' : 'Waiting for Reel') : 'Paused', hue: '#af9bff' },
@@ -756,7 +765,6 @@ function drawAgentMap(){
     const active = ag.state === 'Running' || ag.state === 'Waiting for Reel';
     const color = active ? ag.hue : '#627594';
 
-    // Connecting line from Master box to agent
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.setLineDash(active ? [] : [4, 5]);
@@ -766,7 +774,6 @@ function drawAgentMap(){
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Traveling dot
     if(active){
       const progress = (now * 0.7 + idx * 0.5) % 1;
       const dotX = mid + (x - mid) * progress;
@@ -777,14 +784,12 @@ function drawAgentMap(){
       ctx.fill();
     }
 
-    // Outer circle
     ctx.strokeStyle = '#2d415f';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x, y, 37, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 3 Orbiting ellipses
     for(let orbit = 0; orbit < 3; orbit++){
       const angle = orbit * Math.PI / 3;
       const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -811,13 +816,11 @@ function drawAgentMap(){
       }
     }
 
-    // Center dot
     ctx.fillStyle = color;
     ctx.beginPath();
     ctx.arc(x, y, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Labels
     ctx.fillStyle = '#edf3ff';
     ctx.font = 'bold 11px "Segoe UI", sans-serif';
     ctx.fillText(ag.name, x, 179);
@@ -830,7 +833,8 @@ function drawAgentMap(){
 }
 requestAnimationFrame(drawAgentMap);
 
-if(apiBase() && apiPass()){
+// Auto-login check
+if(apiPass()){
   document.getElementById('mainDashboard').style.display = 'block';
   refresh();
 } else {

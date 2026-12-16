@@ -79,6 +79,10 @@
     color: #fff;
     border-color: #c62828;
   }
+  button.sm {
+    padding: 3px 9px;
+    font-size: 11px;
+  }
   .form-row {
     display: flex;
     gap: 10px;
@@ -286,12 +290,15 @@
     <div id="tab-jobs" class="tab-content" style="display:none;">
       <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
         <span style="font-size:12px; color:var(--muted);">Active campaigns in queue</span>
-        <button class="danger" style="padding:4px 10px;" onclick="clearJobs()">Clear Inactive Jobs</button>
+        <div style="display:flex; gap:8px;">
+          <button onclick="clearJobs()">Clear Inactive Jobs</button>
+          <button class="danger" onclick="clearAllJobs()">Remove All Jobs</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Reel / Job</th><th>Rate</th><th>State</th><th>Capability</th><th>Worker</th><th>Error</th></tr>
+            <tr><th>Reel / Job</th><th>Rate</th><th>State</th><th>Legs</th><th>Views</th><th>Error</th><th>Action</th></tr>
           </thead>
           <tbody id="jobsBody"></tbody>
         </table>
@@ -426,7 +433,6 @@
 </div>
 
 <script>
-// PERMANENT DEFAULT RENDER URL (change only if your URL is different)
 const DEFAULT_RENDER_URL = 'https://master-agent-cloud.onrender.com';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -438,12 +444,8 @@ let state = { running:false, worker_online:false, jobs:[], logs:[], history:[], 
 let activeTab = 'miniAgents';
 let commentsReel = '';
 
-function apiBase(){ 
-  return (localStorage.getItem('ma_url') || DEFAULT_RENDER_URL).replace(/\/+$/, ''); 
-}
-function apiPass(){ 
-  return localStorage.getItem('ma_pass') || ''; 
-}
+function apiBase(){ return (localStorage.getItem('ma_url') || DEFAULT_RENDER_URL).replace(/\/+$/, ''); }
+function apiPass(){ return localStorage.getItem('ma_pass') || ''; }
 
 async function api(path, method='GET', body=null){
   const opts = { method, headers:{ 'Authorization': 'Bearer ' + apiPass(), 'Content-Type': 'application/json' } };
@@ -468,9 +470,9 @@ async function saveAuth(){
   }
 }
 
-function logout(){ 
-  localStorage.removeItem('ma_pass'); 
-  location.reload(); 
+function logout(){
+  localStorage.removeItem('ma_pass');
+  location.reload();
 }
 
 function showTab(name, btn){
@@ -507,7 +509,6 @@ function render(){
   document.getElementById('endpointLabel').textContent =
     `Cloud server connected via Render (Studio Worker: ${state.worker_online ? 'Online' : 'Offline'})`;
 
-  // Mini Agents Console log
   const logBox = document.getElementById('consoleLog');
   const logLines = state.logs.slice(0, 150).reverse().map(l => {
     return `[${esc(l.event)}] ${esc(l.shortcode)}: ${l.views !== null ? fmtNum(l.views) + ' views' : ''}${l.video_likes !== null ? ' | ' + fmtNum(l.video_likes) + ' likes' : ''} ${esc(l.details)}`;
@@ -515,18 +516,20 @@ function render(){
   logBox.textContent = logLines.join('\n') || '[System] Master Agent ready. Click Start to begin running queued Reels.';
   logBox.scrollTop = logBox.scrollHeight;
 
-  // Jobs table
   document.getElementById('jobsBody').innerHTML = state.jobs.map(j => `
     <tr>
       <td><b>${esc(j.shortcode)}</b></td>
       <td>${(j.rate_bps/100).toFixed(1)}%</td>
       <td>${esc(j.status)}</td>
-      <td>${esc(j.status === 'active' ? 'inspect-reel' : 'read-schedule')}</td>
-      <td>${state.worker_online ? 'studio-runner' : 'None'}</td>
+      <td>${j.done_legs ?? '-'} / ${j.total_legs ?? '-'}</td>
+      <td>${fmtNum(j.baseline_views)} &rarr; ${fmtNum(j.latest_views)}</td>
       <td style="color:#c62828;">${esc(j.last_error || '')}</td>
-    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No active jobs.</td></tr>';
+      <td>
+        <button class="sm" onclick="openCommentsModal('${esc(j.shortcode)}')">Comments</button>
+        <button class="sm danger" onclick="deleteJob('${esc(j.shortcode)}')">Remove</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No active jobs.</td></tr>';
 
-  // Workers table
   document.getElementById('workersBody').innerHTML = `
     <tr>
       <td>brother-studio-worker</td>
@@ -535,7 +538,6 @@ function render(){
       <td>${fmtTime(state.worker_last_seen)}</td>
     </tr>`;
 
-  // Log Tab
   const logReels = ['All Reels', ...new Set(state.logs.map(x => x.shortcode))];
   const lf = document.getElementById('logFilter');
   const curLf = lf.value || 'All Reels';
@@ -553,7 +555,6 @@ function render(){
       <td>${esc(x.details)}</td>
     </tr>`).join('');
 
-  // Account History
   const ahReels = ['All Reels', ...new Set(state.history.map(x => x.shortcode))];
   const af = document.getElementById('ahFilter');
   const curAf = af.value || 'All Reels';
@@ -572,7 +573,6 @@ function render(){
       <td>${fmtNum(x.video_comments)}</td>
     </tr>`).join('');
 
-  // Accounts Tab
   const ready = state.accounts.filter(a => a.role === 'Ready').length;
   document.getElementById('accSummary').textContent = `Total: ${state.accounts.length} | Ready for liking: ${ready} | Excluded: ${state.accounts.length - ready}`;
   document.getElementById('accBody').innerHTML = state.accounts.map(a => `
@@ -595,12 +595,29 @@ async function queueReel(){
   } catch(e) { alert(e.message); }
 }
 
+async function deleteJob(sc){
+  if(!confirm(`Remove ${sc} from active Jobs?`)) return;
+  await api('/api/delete-job', 'POST', { shortcode: sc });
+  document.getElementById('statusLine').textContent = `Removed ${sc} from Jobs.`;
+  refresh();
+}
+
 async function clearJobs(){
   for(const j of state.jobs){
     if(!['waiting_madara','active','finishing'].includes(j.status)){
       await api('/api/delete-job', 'POST', { shortcode: j.shortcode });
     }
   }
+  refresh();
+}
+
+async function clearAllJobs(){
+  if(!state.jobs.length) return;
+  if(!confirm(`Remove ALL ${state.jobs.length} job(s) from Jobs queue?`)) return;
+  for(const j of state.jobs){
+    await api('/api/delete-job', 'POST', { shortcode: j.shortcode });
+  }
+  document.getElementById('statusLine').textContent = 'Removed all jobs from Jobs queue.';
   refresh();
 }
 
@@ -677,7 +694,7 @@ async function loadComments(){
       <td>${esc(c.used_account || c.preferred_account || 'Auto')}</td>
       <td>${esc(c.status)}</td>
       <td>${esc(c.comment_text)}</td>
-      <td><button class="danger" style="padding:2px 6px;" onclick="delComment(${c.id})">&times;</button></td>
+      <td><button class="danger sm" onclick="delComment(${c.id})">&times;</button></td>
     </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">No comments scheduled.</td></tr>';
 }
 
@@ -723,7 +740,6 @@ function toggleStudio(act){
   alert(`Studio is running silently in the background on your brother's laptop (${act}).`);
 }
 
-// Canvas Topology Animation
 const canvas = document.getElementById('agentCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas(){
@@ -833,7 +849,6 @@ function drawAgentMap(){
 }
 requestAnimationFrame(drawAgentMap);
 
-// Auto-login check
 if(apiPass()){
   document.getElementById('mainDashboard').style.display = 'block';
   refresh();

@@ -296,7 +296,6 @@ def schedule_actions_for_campaign(conn, cfg, camp):
     liked_ids_ordered = [r['account_id'] for r in like_rows if r['status'] == 'liked']
     liked_count = len(liked_ids_ordered)
 
-    # Skip accounts that already have a pending/running like task for this reel
     inflight_likes = conn.execute("""
         SELECT account_id, comment_id FROM studio_tasks
         WHERE shortcode = %s AND kind IN ('like', 'comment') AND status IN ('pending', 'running')
@@ -314,7 +313,6 @@ def schedule_actions_for_campaign(conn, cfg, camp):
     candidates = [a for a in usable if a['id'] not in attempted_ids]
     now = time.time()
 
-    # Enqueue Likes (attaching a matching due comment so worker likes first then comments!)
     for acc in candidates[:needed]:
         attached_comment = None
         for c in list(due_comms):
@@ -334,7 +332,6 @@ def schedule_actions_for_campaign(conn, cfg, camp):
             now,
         ))
 
-    # Any remaining due comments (when no new Likes are needed right now)
     used_comm_accs = {
         r['used_account'] for r in conn.execute(
             "SELECT used_account FROM reel_comments WHERE shortcode=%s AND status='posted' AND used_account!=''",
@@ -368,7 +365,6 @@ def schedule_actions_for_campaign(conn, cfg, camp):
 def coordinator_tick(state_mem):
     now = time.time()
     with get_conn() as conn:
-        # Expire stuck tasks
         conn.execute("""
             UPDATE studio_tasks
             SET status = 'pending', lease_until = NULL
@@ -381,7 +377,6 @@ def coordinator_tick(state_mem):
 
         interval = max(60, int(cfg.get('views_interval_seconds') or 300))
 
-        # 1) Poll Madara every 20s if any campaign is waiting or active
         active_camps = conn.execute(
             "SELECT * FROM campaigns WHERE status IN ('waiting_madara', 'active')"
         ).fetchall()
@@ -457,7 +452,6 @@ def coordinator_tick(state_mem):
                                 (done_l, tot_l, sc),
                             )
 
-        # 2) Enqueue view checks for active / finishing campaigns
         accounts = conn.execute('SELECT * FROM studio_accounts ORDER BY idx ASC').fetchall()
         if accounts:
             camps = conn.execute("SELECT * FROM campaigns WHERE status IN ('active', 'finishing')").fetchall()
@@ -538,8 +532,6 @@ def health():
             'worker_online': (time.time() - last_seen) < 25,
         }
 
-
-# ---------- Phone / Vercel Panel Routes ----------
 
 @app.get('/api/overview', dependencies=[Depends(require_panel)])
 def api_overview():
@@ -704,7 +696,7 @@ def api_test_views(body: dict):
         reader = pick_reader_account(conn, accounts, cfg, {})
         row = conn.execute("""
             INSERT INTO studio_tasks (kind, priority, shortcode, url, account_id, account_name, created_at)
-            VALUES ('test_views', 10, %s, %s, %s, %s, %s) RETURNING id
+            VALUES ('views', 10, %s, %s, %s, %s, %s) RETURNING id
         """, (sc, url, reader['id'], reader['name'], time.time())).fetchone()
     return {'task_id': row['id'], 'shortcode': sc}
 
@@ -729,6 +721,8 @@ def api_test_comment(body: dict):
             VALUES ('test_comment', 10, %s, %s, %s, %s, %s, %s) RETURNING id
         """, (sc, url, chosen['id'], chosen['name'], text, time.time())).fetchone()
     return {'task_id': row['id']}
+
+
 @app.post('/api/test-save', dependencies=[Depends(require_panel)])
 def api_test_save(body: dict):
     sc = extract_shortcode(body.get('url', ''))
@@ -773,6 +767,7 @@ def api_test_repost(body: dict):
         """, (sc, url, accounts[0]['id'], accounts[0]['name'], time.time())).fetchone()
     return {'task_id': row['id']}
 
+
 @app.get('/api/task/{task_id}', dependencies=[Depends(require_panel)])
 def api_task_status(task_id: int):
     with get_conn() as conn:
@@ -785,8 +780,6 @@ def api_task_status(task_id: int):
         'error': row['error'],
     }
 
-
-# ---------- Brother's Laptop Studio Worker Routes ----------
 
 @app.post('/worker/heartbeat', dependencies=[Depends(require_worker)])
 def worker_heartbeat(body: dict):
@@ -860,7 +853,7 @@ def worker_complete(body: dict):
             "UPDATE studio_tasks SET status='done', result_json=%s WHERE id=%s",
             (json.dumps(res), task_id),
         )
-        if kind in ('test_views', 'test_comment'):
+        if kind in ('test_views', 'test_comment', 'test_save', 'test_share', 'test_repost'):
             return {'ok': True}
 
         if kind == 'views':
@@ -942,7 +935,6 @@ def worker_complete(body: dict):
                 log_activity(conn, sc, 'Like Filtered', cur_views, v_likes, v_comms,
                              f"{task['account_name']} dropped by Instagram")
 
-            # If a comment was attached and executed on the same account
             if res.get('commentStatus') == 'commented' and task['comment_id']:
                 conn.execute(
                     "UPDATE reel_comments SET status='posted', used_account=%s, posted_at=%s WHERE id=%s",
@@ -957,7 +949,6 @@ def worker_complete(body: dict):
                     (task['account_name'], str(res['commentError'])[:180], task['comment_id']),
                 )
 
-            # Re-evaluate in case another account is needed (e.g. already_liked / dropped)
             camp_full = conn.execute('SELECT * FROM campaigns WHERE shortcode=%s', (sc,)).fetchone()
             if camp_full:
                 schedule_actions_for_campaign(conn, get_settings(conn), camp_full)
@@ -976,4 +967,19 @@ def worker_complete(body: dict):
             log_activity(conn, sc, 'Comment Posted', cur_views, v_likes, v_comms,
                          f"{task['account_name']}: \"{task['comment_text'][:60]}\"")
 
+        elif kind in ('save', 'share', 'repost'):
+            v_likes = res.get('likeCount')
+            v_comms = res.get('commentCount')
+            camp = conn.execute('SELECT latest_views FROM campaigns WHERE shortcode=%s', (sc,)).fetchone()
+            cur_views = camp['latest_views'] if camp else None
+            log_account_action(conn, sc, task['account_id'], task['account_name'], kind + '_done', cur_views, v_likes, v_comms)
+            log_activity(conn, sc, kind.capitalize() + ' Done', cur_views, v_likes, v_comms,
+                         f"{task['account_name']} performed {kind}")
+
     return {'ok': True}
+
+
+if __name__ == '__main__':
+    import uvicorn
+    port = int(os.environ.get('PORT', 8000))
+    uvicorn.run('app:app', host='0.0.0.0', port=port)

@@ -653,20 +653,20 @@ async function testViews(){
 }
 
 async function testComment(){
+  let url = document.getElementById('modalReelUrl').value.trim();
+  if(!url || !url.includes('/reel/')) {
+    url = document.getElementById('reelUrl').value.trim();
+  }
+  if(!url || !url.includes('/reel/')) {
+    return alert('Please paste a full Instagram Reel link first!');
+  }
   const inputs = [...document.querySelectorAll('.cm-input-field')].map(i => i.value.trim()).filter(Boolean);
-  const text = inputs[0] || 'Test comment';
-  const url = document.getElementById('modalReelUrl').value.trim();
+  const text = inputs[0] || 'Fire edit!';
   try {
     const { task_id } = await api('/api/test-comment', 'POST', { url, text, preferred_account: '' });
     const res = await pollTask(task_id);
     alert(`Test Comment succeeded via ${res.accountName}!`);
   } catch(e) { alert(e.message); }
-}
-
-async function testInteraction(kind){
-  const url = document.getElementById('modalReelUrl').value.trim();
-  if(!url) return alert('Enter a Reel link.');
-  alert(`Test ${kind.toUpperCase()} initiated.`);
 }
 
 function openSettings(){

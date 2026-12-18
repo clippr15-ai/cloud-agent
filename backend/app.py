@@ -521,6 +521,7 @@ def require_worker(authorization: str = Header(default='')):
         raise HTTPException(401, 'Invalid worker token')
 
 
+@app.head('/health', include_in_schema=False)
 @app.get('/health')
 def health():
     with get_conn() as conn:

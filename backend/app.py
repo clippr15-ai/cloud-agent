@@ -729,7 +729,49 @@ def api_test_comment(body: dict):
             VALUES ('test_comment', 10, %s, %s, %s, %s, %s, %s) RETURNING id
         """, (sc, url, chosen['id'], chosen['name'], text, time.time())).fetchone()
     return {'task_id': row['id']}
+@app.post('/api/test-save', dependencies=[Depends(require_panel)])
+def api_test_save(body: dict):
+    sc = extract_shortcode(body.get('url', ''))
+    url = f'https://www.instagram.com/reel/{sc}/'
+    with get_conn() as conn:
+        accounts = conn.execute('SELECT * FROM studio_accounts ORDER BY idx ASC').fetchall()
+        if not accounts:
+            raise HTTPException(503, 'No accounts synced.')
+        row = conn.execute("""
+            INSERT INTO studio_tasks (kind, priority, shortcode, url, account_id, account_name, created_at)
+            VALUES ('save', 10, %s, %s, %s, %s, %s) RETURNING id
+        """, (sc, url, accounts[0]['id'], accounts[0]['name'], time.time())).fetchone()
+    return {'task_id': row['id']}
 
+
+@app.post('/api/test-share', dependencies=[Depends(require_panel)])
+def api_test_share(body: dict):
+    sc = extract_shortcode(body.get('url', ''))
+    url = f'https://www.instagram.com/reel/{sc}/'
+    with get_conn() as conn:
+        accounts = conn.execute('SELECT * FROM studio_accounts ORDER BY idx ASC').fetchall()
+        if not accounts:
+            raise HTTPException(503, 'No accounts synced.')
+        row = conn.execute("""
+            INSERT INTO studio_tasks (kind, priority, shortcode, url, account_id, account_name, created_at)
+            VALUES ('share', 10, %s, %s, %s, %s, %s) RETURNING id
+        """, (sc, url, accounts[0]['id'], accounts[0]['name'], time.time())).fetchone()
+    return {'task_id': row['id']}
+
+
+@app.post('/api/test-repost', dependencies=[Depends(require_panel)])
+def api_test_repost(body: dict):
+    sc = extract_shortcode(body.get('url', ''))
+    url = f'https://www.instagram.com/reel/{sc}/'
+    with get_conn() as conn:
+        accounts = conn.execute('SELECT * FROM studio_accounts ORDER BY idx ASC').fetchall()
+        if not accounts:
+            raise HTTPException(503, 'No accounts synced.')
+        row = conn.execute("""
+            INSERT INTO studio_tasks (kind, priority, shortcode, url, account_id, account_name, created_at)
+            VALUES ('repost', 10, %s, %s, %s, %s, %s) RETURNING id
+        """, (sc, url, accounts[0]['id'], accounts[0]['name'], time.time())).fetchone()
+    return {'task_id': row['id']}
 
 @app.get('/api/task/{task_id}', dependencies=[Depends(require_panel)])
 def api_task_status(task_id: int):

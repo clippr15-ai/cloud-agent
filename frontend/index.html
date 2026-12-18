@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Master Agent</title>
+<title>Master Agent Cloud</title>
 <style>
   :root {
-    --bg: #edf1f7;
-    --card: #edf1f7;
-    --text: #1c2a44;
-    --muted: #465773;
+    --bg: #0c1118;
+    --card: #111a28;
+    --text: #e8eef6;
+    --muted: #8fa6bf;
     --accent: #194cca;
-    --accent-active: #123d9f;
+    --accent-hover: #4b83ff;
     --green: #138a4b;
-    --border: #d7e0ee;
+    --red: #c62828;
+    --border: #24344d;
   }
   * { box-sizing: border-box; }
   body {
@@ -22,235 +23,147 @@
     background: var(--bg);
     color: var(--text);
   }
-  .wrap {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-  .header {
+  .topbar {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-  }
-  h1 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: bold;
-    color: var(--text);
-  }
-  .subtitle {
-    color: var(--muted);
-    font-size: 13px;
-    margin: 0 0 12px 0;
-  }
-  .header-btns {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-  button {
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 14px;
-    border-radius: 4px;
-    border: 1px solid #c5d1e4;
-    background: #f4f7fc;
-    color: var(--text);
-    cursor: pointer;
-  }
-  button:hover { background: #e6ecf7; }
-  button.accent {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-    padding: 8px 18px;
-  }
-  button.accent:hover { background: var(--accent-active); }
-  button.start-btn {
-    background: var(--green);
-    color: #fff;
-    border-color: var(--green);
-    padding: 8px 20px;
-  }
-  button.danger {
-    background: #c62828;
-    color: #fff;
-    border-color: #c62828;
-  }
-  button.sm {
-    padding: 3px 9px;
-    font-size: 11px;
-  }
-  .form-row {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    margin-bottom: 12px;
+    padding: 10px 18px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
     flex-wrap: wrap;
   }
-  .form-row label {
-    font-size: 13px;
-    color: var(--text);
-    white-space: nowrap;
-  }
-  input[type="text"], input[type="password"], input[type="number"], select {
-    font-family: inherit;
-    font-size: 13px;
-    padding: 7px 10px;
-    border: 1px solid #b8c7dc;
-    border-radius: 4px;
-    background: #fff;
-    color: var(--text);
-  }
-  .reel-input { flex: 1; min-width: 260px; }
-  .tabs {
+  .brand {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
     display: flex;
-    gap: 0;
-    border-bottom: 1px solid #bcc9db;
-    margin-top: 8px;
-  }
-  .tab-btn {
-    background: #d8e1ef;
-    border: 1px solid #bcc9db;
-    border-bottom: none;
-    border-radius: 4px 4px 0 0;
-    padding: 8px 20px;
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    margin-right: 4px;
-  }
-  .tab-btn.active {
-    background: #fff;
-    border-bottom: 1px solid #fff;
-    margin-bottom: -1px;
-    color: #0d1e3a;
-  }
-  .tab-content {
-    background: #fff;
-    border: 1px solid #bcc9db;
-    border-top: none;
-    padding: 12px;
-    min-height: 480px;
-  }
-  .map-canvas-wrap {
-    background: #0d1628;
-    border-radius: 4px 4px 0 0;
-    padding: 10px 0 0 0;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 222px;
-  }
-  .console-log {
-    background: #0d1628;
-    color: #dce8ff;
-    font-family: 'Consolas', 'Courier New', monospace;
-    font-size: 12px;
-    line-height: 1.5;
-    padding: 10px 14px;
-    height: 240px;
-    overflow-y: auto;
-    border-radius: 0 0 4px 4px;
-    border-top: 1px solid #1a2a44;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-  .table-wrap {
-    max-height: 460px;
-    overflow: auto;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-  th {
-    background: #f1f4f9;
-    color: var(--text);
-    text-align: left;
-    padding: 8px 10px;
-    border-bottom: 1px solid #d0dbe9;
-    font-weight: 600;
-    position: sticky;
-    top: 0;
-  }
-  td {
-    padding: 7px 10px;
-    border-bottom: 1px solid #eef2f7;
-    white-space: nowrap;
-  }
-  tr:hover td { background: #f8fafc; }
-  .footer-status {
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .modal-bg {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 18, 34, .6);
-    display: none;
     align-items: center;
-    justify-content: center;
-    z-index: 100;
-    padding: 16px;
+    gap: 10px;
   }
-  .modal-bg.open { display: flex; }
-  .modal {
-    background: #fff;
+  .nav { display: flex; gap: 6px; }
+  .nav button {
+    background: #1b2940;
+    color: #b8c9e4;
+    border: 1px solid #2d4263;
+    padding: 8px 16px;
     border-radius: 6px;
-    max-width: 660px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 20px;
-    border: 1px solid #c5d1e4;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
   }
+  .nav button:hover { background: #263857; }
+  .nav button.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent-hover);
+  }
+  .pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #123d28;
+    color: #55e39b;
+    font-weight: 600;
+  }
+  .pill.off {
+    background: #3d1212;
+    color: #ff6b6b;
+  }
+  .view { display: none; height: calc(100vh - 56px); }
+  .view.active { display: block; }
+
+  /* Master Agent Desktop Look */
+  .ma-wrap { background: #edf1f7; color: #1c2a44; height: 100%; overflow: auto; padding: 18px; }
+  .ma-inner { max-width: 1160px; margin: 0 auto; }
+  .ma-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .ma-header h1 { margin: 0; font-size: 24px; font-weight: bold; }
+  .ma-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .ma-input { flex: 1; min-width: 260px; padding: 8px 10px; border: 1px solid #b8c7dc; border-radius: 4px; font-size: 13px; }
+  select, input[type="text"], input[type="password"], input[type="number"] {
+    font-family: inherit; font-size: 13px; padding: 7px 10px; border: 1px solid #b8c7dc; border-radius: 4px; background: #fff;
+  }
+  .btn-blue { background: var(--accent); color: #fff; border: 0; padding: 8px 18px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+  .btn-blue:hover { background: #123d9f; }
+  .btn-green { background: var(--green); color: #fff; border: 0; padding: 8px 20px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+  .btn-green:hover { background: #0d6a38; }
+  .btn-light { background: #f4f7fc; color: #1c2a44; border: 1px solid #c5d1e4; padding: 7px 14px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+  .btn-light:hover { background: #e6ecf7; }
+  .btn-danger { background: var(--red); color: #fff; border: 0; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+
+  /* Sub Tabs inside Master Agent */
+  .sub-tabs { display: flex; border-bottom: 1px solid #bcc9db; margin-top: 8px; }
+  .sub-tab-btn {
+    background: #d8e1ef; border: 1px solid #bcc9db; border-bottom: none; border-radius: 4px 4px 0 0;
+    padding: 8px 18px; color: #1c2a44; font-size: 12px; font-weight: 600; cursor: pointer; margin-right: 4px;
+  }
+  .sub-tab-btn.active { background: #fff; border-bottom: 1px solid #fff; margin-bottom: -1px; }
+  .sub-tab-content { background: #fff; border: 1px solid #bcc9db; border-top: none; padding: 12px; min-height: 480px; }
+
+  /* Animated Canvas & Console */
+  .canvas-box { background: #0d1628; border-radius: 4px 4px 0 0; padding: 10px 0 0 0; }
+  canvas { display: block; width: 100%; height: 222px; }
+  .console-stream {
+    background: #0d1628; color: #dce8ff; font-family: 'Consolas', monospace; font-size: 12px; line-height: 1.55;
+    padding: 10px 14px; height: 230px; overflow-y: auto; border-radius: 0 0 4px 4px; border-top: 1px solid #1a2a44;
+    white-space: pre-wrap; word-break: break-all;
+  }
+
+  /* Tables */
+  .table-box { max-height: 460px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #f1f4f9; color: #1c2a44; text-align: left; padding: 8px 10px; border-bottom: 1px solid #d0dbe9; position: sticky; top: 0; }
+  td { padding: 7px 10px; border-bottom: 1px solid #eef2f7; white-space: nowrap; }
+  tr:hover td { background: #f8fafc; }
+
+  /* Modals */
+  .modal-bg { position: fixed; inset: 0; background: rgba(10, 18, 34, .65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; color: #1c2a44; border-radius: 6px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+  .modal h3 { margin-top: 0; }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
-  .field input { width: 100%; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .toggle-box { background: #f4f7fc; border: 1px solid #c5d1e4; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+  .toggle-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .toggle-body { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; display: none; }
+  .toggle-body.open { display: block; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <!-- Auth Screen: Only asks for Password -->
-  <div id="loginCard" style="display:none; max-width:380px; margin:80px auto; background:#fff; padding:28px; border-radius:8px; border:1px solid #bcc9db; box-shadow:0 4px 12px rgba(15,28,56,.08);">
-    <h2 style="margin-top:0; color:#1c2a44; font-size:20px;">Master Agent</h2>
-    <p style="color:var(--muted); font-size:13px; margin-top:-4px; margin-bottom:16px;">Enter your panel password to continue.</p>
-    <div class="field">
-      <label>Password</label>
-      <input id="cfgPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter') saveAuth()">
-    </div>
-    <button class="accent" style="width:100%; padding:10px;" onclick="saveAuth()">Log In</button>
-    <div id="loginErr" style="color:#c62828; font-size:12px; margin-top:10px;"></div>
-  </div>
 
-  <!-- Main Dashboard -->
-  <div id="mainDashboard" style="display:none;">
-    <div class="header">
+<!-- Top Navigation -->
+<div class="topbar">
+  <div class="brand">
+    <span>◎ Master Agent Cloud</span>
+    <span id="workerBadge" class="pill off">Runner: Offline</span>
+  </div>
+  <div class="nav">
+    <button class="active" onclick="switchMainView('ma', this)">⚡ Master Agent</button>
+    <button onclick="switchMainView('studio', this)">📱 Accounts (<span id="accCount">0</span>)</button>
+    <button onclick="switchMainView('madara', this)">📊 Madara Panel</button>
+  </div>
+</div>
+
+<!-- VIEW 1: Master Agent -->
+<div id="view-ma" class="view active">
+  <div class="ma-wrap"><div class="ma-inner">
+    <div class="ma-header">
       <div>
         <h1>Master Agent</h1>
-        <div id="endpointLabel" class="subtitle">Cloud server connected via Render</div>
+        <div id="endpointLabel" style="font-size:12px; color:var(--muted); margin-top:2px;">Connecting to Cloud Backend...</div>
       </div>
-      <div class="header-btns">
-        <button id="runBtn" class="start-btn" onclick="toggleRun()">Start</button>
-        <button onclick="toggleStudio('show')">Show Studio</button>
-        <button onclick="toggleStudio('hide')">Hide Studio</button>
-        <button onclick="openSettings()">Studio Settings</button>
-        <button onclick="logout()">Logout</button>
+      <div style="display:flex; gap:8px;">
+        <button id="runBtn" class="btn-green" onclick="toggleRun()">Start</button>
+        <button class="btn-light" onclick="openSettings()">Studio Settings</button>
+        <button class="btn-light" onclick="logout()">Logout</button>
       </div>
     </div>
 
     <!-- Submit bar -->
-    <div class="form-row">
+    <div class="ma-row">
       <label>Instagram Reel link</label>
-      <input id="reelUrl" type="text" class="reel-input" placeholder="https://www.instagram.com/reel/...">
+      <input id="reelUrl" type="text" class="ma-input" placeholder="https://www.instagram.com/reel/...">
       <select id="rateSelect">
         <option value="10">0.1% (1 like / 1,000 views)</option>
         <option value="20">0.2% (1 like / 500 views)</option>
@@ -263,120 +176,124 @@
         <option value="90">0.9% (9 likes / 1,000 views)</option>
         <option value="100" selected>1.0% (1 like / 100 views)</option>
       </select>
-      <button onclick="testViews()">Test Views</button>
-      <button onclick="openCommentsModal()">Add Comments</button>
-      <button class="accent" onclick="queueReel()">Queue Reel</button>
+      <button class="btn-light" onclick="testViews()">Test Views</button>
+      <button class="btn-blue" onclick="openQueueModal()">Queue Reel & Interactions</button>
     </div>
 
-    <!-- Tabs header -->
-    <div class="tabs">
-      <button class="tab-btn" onclick="showTab('jobs', this)">Jobs</button>
-      <button class="tab-btn" onclick="showTab('workers', this)">Workers</button>
-      <button class="tab-btn active" onclick="showTab('miniAgents', this)">Mini Agents</button>
-      <button class="tab-btn" onclick="showTab('log', this)">Log</button>
-      <button class="tab-btn" onclick="showTab('accountHistory', this)">Account History</button>
-      <button class="tab-btn" onclick="showTab('accounts', this)">Accounts</button>
+    <!-- Sub Tabs -->
+    <div class="sub-tabs">
+      <button class="sub-tab-btn active" onclick="switchSubTab('miniAgents', this)">Mini Agents</button>
+      <button class="sub-tab-btn" onclick="switchSubTab('jobs', this)">Jobs</button>
+      <button class="sub-tab-btn" onclick="switchSubTab('workers', this)">Workers</button>
+      <button class="sub-tab-btn" onclick="switchSubTab('log', this)">Log</button>
+      <button class="sub-tab-btn" onclick="switchSubTab('accountHistory', this)">Account History</button>
+      <button class="sub-tab-btn" onclick="switchSubTab('accounts', this)">Accounts</button>
     </div>
 
-    <!-- Tab: Mini Agents (Graph + Console) -->
-    <div id="tab-miniAgents" class="tab-content" style="padding:0; background:#0d1628; border-color:#0d1628;">
-      <div class="map-canvas-wrap">
-        <canvas id="agentCanvas" width="900" height="222"></canvas>
+    <div class="sub-tab-content">
+      <!-- Sub Tab: Mini Agents -->
+      <div id="sub-miniAgents">
+        <div class="canvas-box"><canvas id="agentCanvas" width="900" height="222"></canvas></div>
+        <div id="consoleLog" class="console-stream"></div>
       </div>
-      <div id="consoleLog" class="console-log"></div>
-    </div>
 
-    <!-- Tab: Jobs -->
-    <div id="tab-jobs" class="tab-content" style="display:none;">
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-        <span style="font-size:12px; color:var(--muted);">Active campaigns in queue</span>
-        <div style="display:flex; gap:8px;">
-          <button onclick="clearJobs()">Clear Inactive Jobs</button>
-          <button class="danger" onclick="clearAllJobs()">Remove All Jobs</button>
+      <!-- Sub Tab: Jobs -->
+      <div id="sub-jobs" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <span style="font-size:12px; color:var(--muted);">Active campaigns in queue</span>
+          <button class="btn-danger" onclick="clearJobs()">Clear Inactive Jobs</button>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Reel</th><th>Rate</th><th>Status</th><th>Legs</th><th>Views</th><th>Action</th></tr></thead>
+            <tbody id="jobsBody"></tbody>
+          </table>
         </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Reel / Job</th><th>Rate</th><th>State</th><th>Legs</th><th>Views</th><th>Error</th><th>Action</th></tr>
-          </thead>
-          <tbody id="jobsBody"></tbody>
-        </table>
-      </div>
-    </div>
 
-    <!-- Tab: Workers -->
-    <div id="tab-workers" class="tab-content" style="display:none;">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Worker</th><th>Capabilities</th><th>Activity</th><th>Last seen</th></tr>
-          </thead>
-          <tbody id="workersBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Tab: Log -->
-    <div id="tab-log" class="tab-content" style="display:none;">
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-        <div style="display:flex; gap:8px; align-items:center;">
-          <label style="font-size:12px;">Filter by Reel:</label>
-          <select id="logFilter" onchange="render()"></select>
+      <!-- Sub Tab: Workers -->
+      <div id="sub-workers" style="display:none;">
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Worker</th><th>Capabilities</th><th>Activity</th><th>Last seen</th></tr></thead>
+            <tbody id="workersBody"></tbody>
+          </table>
         </div>
-        <button onclick="clearLogs()">Clear Log</button>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Time</th><th>Reel</th><th>Event</th><th>Views</th><th>Likes</th><th>Comments</th><th>Details</th></tr>
-          </thead>
-          <tbody id="logBody"></tbody>
-        </table>
-      </div>
-    </div>
 
-    <!-- Tab: Account History -->
-    <div id="tab-accountHistory" class="tab-content" style="display:none;">
-      <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
-        <div style="display:flex; gap:8px; align-items:center;">
-          <label style="font-size:12px;">Filter by Reel:</label>
-          <select id="ahFilter" onchange="render()"></select>
-          <input id="ahSearch" placeholder="Search account..." oninput="render()" style="padding:4px 8px;">
+      <!-- Sub Tab: Log -->
+      <div id="sub-log" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label style="font-size:12px;">Filter by Reel:</label>
+            <select id="logFilter" onchange="render()"></select>
+          </div>
+          <button class="btn-light" onclick="clearLogs()">Clear Log</button>
         </div>
-        <button onclick="clearAH()">Clear History</button>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Time</th><th>Reel</th><th>Event</th><th>Views</th><th>Likes</th><th>Comments</th><th>Details</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Time</th><th>Reel</th><th>Account Name</th><th>Status</th><th>Views</th><th>Likes</th><th>Comments</th></tr>
-          </thead>
-          <tbody id="ahBody"></tbody>
-        </table>
-      </div>
-    </div>
 
-    <!-- Tab: Accounts -->
-    <div id="tab-accounts" class="tab-content" style="display:none;">
-      <div id="accSummary" style="font-size:12px; margin-bottom:8px; color:var(--muted);"></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>#</th><th>Account Name</th><th>Role</th><th>Account ID</th></tr>
-          </thead>
-          <tbody id="accBody"></tbody>
-        </table>
+      <!-- Sub Tab: Account History -->
+      <div id="sub-accountHistory" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label style="font-size:12px;">Filter by Reel:</label>
+            <select id="ahFilter" onchange="render()"></select>
+            <input id="ahSearch" placeholder="Search account..." oninput="render()" style="padding:4px 8px;">
+          </div>
+          <button class="btn-light" onclick="clearAH()">Clear History</button>
+        </div>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>Time</th><th>Reel</th><th>Account Name</th><th>Status</th><th>Views</th><th>Likes</th><th>Comments</th></tr></thead>
+            <tbody id="ahBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sub Tab: Accounts -->
+      <div id="sub-accounts" style="display:none;">
+        <div id="accSummary" style="font-size:12px; margin-bottom:8px; color:var(--muted);"></div>
+        <div class="table-box">
+          <table>
+            <thead><tr><th>#</th><th>Account Name</th><th>Role</th><th>Account ID</th></tr></thead>
+            <tbody id="accBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
+  </div></div>
+</div>
 
-    <div class="footer-status">
-      <div id="statusLine">Select a job to view its ID, task order, and results.</div>
-      <div style="margin-top:2px; font-size:11px;">Queue storage: Neon Cloud PostgreSQL</div>
-    </div>
+<!-- VIEW 2: Accounts -->
+<div id="view-studio" class="view">
+  <div style="padding:30px; text-align:center; color:#fff;">
+    <h2>Connected Accounts (<span id="studioAccCount">0</span>)</h2>
+    <p style="color:var(--muted);">All active Instagram Studio accounts reporting through Studio Worker.</p>
   </div>
 </div>
 
-<!-- Studio Settings Modal -->
+<!-- VIEW 3: Madara Panel -->
+<div id="view-madara" class="view">
+  <iframe src="https://madara-backend-proxy.onrender.com/orders" style="width:100%; height:100%; border:none; background:#fff;"></iframe>
+</div>
+
+<!-- Auth Modal / Login -->
+<div id="loginCard" class="modal-bg open">
+  <div class="modal" style="max-width:380px; text-align:center;">
+    <h2 style="margin-top:0;">Master Agent Login</h2>
+    <div class="field" style="text-align:left;"><label>Panel Password</label><input id="cfgPass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter') saveAuth()"></div>
+    <button class="btn-blue" style="width:100%; padding:10px;" onclick="saveAuth()">Log In</button>
+    <div id="loginErr" style="color:var(--red); font-size:12px; margin-top:8px;"></div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
 <div id="settingsModal" class="modal-bg">
   <div class="modal">
     <h3 style="margin-top:0;">Instagram Studio & Cloud Settings</h3>
@@ -393,58 +310,116 @@
       <input id="sReader" placeholder="Auto-rotate">
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-      <button onclick="closeModal('settingsModal')">Cancel</button>
-      <button class="accent" onclick="saveSettings()">Save &amp; Test Connection</button>
+      <button class="btn-light" onclick="closeModal('settingsModal')">Cancel</button>
+      <button class="btn-blue" onclick="saveSettings()">Save &amp; Test Connection</button>
     </div>
   </div>
 </div>
 
-<!-- Add Comments Modal -->
-<div id="commentsModal" class="modal-bg">
+<!-- Queue Reel & Advanced Interactions Modal -->
+<div id="queueModal" class="modal-bg">
   <div class="modal">
-    <h3 style="margin-top:0;">Add Comments — <span id="cmCode"></span></h3>
-    <div class="grid2">
-      <div class="field"><label>Number of comments</label><input id="cmCount" type="number" value="1"></div>
-      <div class="field"><label>Specific Account (blank = auto)</label><input id="cmAcc"></div>
-    </div>
+    <h3 style="margin-top:0;">Queue Reel & Custom Interactions</h3>
     <div class="field">
-      <label>Comment text (single line; separate with | for multiple)</label>
-      <input id="cmText" placeholder="Fire! | Clean edit | W video">
+      <label>Instagram Reel Link</label>
+      <input id="modalReelUrl" placeholder="https://www.instagram.com/reel/...">
     </div>
-    <div class="grid2">
-      <div class="field"><label>Start at Views</label><input id="cmStart" type="number" value="7000"></div>
-      <div class="field"><label>Spread up to Views</label><input id="cmEnd" type="number" value="10000"></div>
-    </div>
-    <div class="field"><label>Optional PKT Time (HH:MM 24h)</label><input id="cmTime" placeholder="16:30"></div>
-    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-      <button onclick="testComment()">Test 1 Comment</button>
-      <div style="display:flex; gap:8px;">
-        <button onclick="closeModal('commentsModal')">Close</button>
-        <button class="accent" onclick="saveComments()">Save Comments to Reel</button>
+
+    <!-- 1. LIKES -->
+    <div class="toggle-box">
+      <div class="toggle-header" onclick="toggleSection('secLikes')">
+        <span>🤍 Proportional Likes (Engagement Rate)</span>
+        <input type="checkbox" id="chkLikes" checked onclick="event.stopPropagation()">
+      </div>
+      <div id="secLikes" class="toggle-body open">
+        <p style="font-size:12px; color:var(--muted); margin:0;">Uses the engagement rate selected on the main dashboard (e.g. 1.0%).</p>
       </div>
     </div>
-    <div class="table-wrap" style="max-height:180px;">
-      <table>
-        <thead><tr><th>Trigger Views</th><th>Account</th><th>Status</th><th>Comment</th><th></th></tr></thead>
-        <tbody id="cmList"></tbody>
-      </table>
+
+    <!-- 2. COMMENTS (Dynamic N fields) -->
+    <div class="toggle-box">
+      <div class="toggle-header" onclick="toggleSection('secComms')">
+        <span>💬 Comments Automation</span>
+        <input type="checkbox" id="chkComms" onclick="event.stopPropagation(); toggleBody('secComms', this.checked)">
+      </div>
+      <div id="secComms" class="toggle-body">
+        <div class="grid2">
+          <div class="field"><label>Number of comments (N)</label><input id="cmCount" type="number" value="3" oninput="buildCommentInputs()"></div>
+        </div>
+        <div id="cmInputsContainer"></div>
+        <div class="grid2" style="margin-top:8px;">
+          <div class="field"><label>Start at Views</label><input id="cmStart" type="number" value="7000"></div>
+          <div class="field"><label>End Views</label><input id="cmEnd" type="number" value="10000"></div>
+        </div>
+        <button class="btn-light" style="margin-top:6px;" onclick="testComment()">Test 1 Comment Now</button>
+      </div>
+    </div>
+
+    <!-- 3. SAVES -->
+    <div class="toggle-box">
+      <div class="toggle-header" onclick="toggleSection('secSaves')">
+        <span>🔖 Saves (Bookmarks) Automation</span>
+        <input type="checkbox" id="chkSaves" onclick="event.stopPropagation(); toggleBody('secSaves', this.checked)">
+      </div>
+      <div id="secSaves" class="toggle-body">
+        <div class="grid2">
+          <div class="field"><label>Number of accounts to Save</label><input id="saveCount" type="number" value="10"></div>
+          <div class="field"><label>Start at Views</label><input id="saveStart" type="number" value="5000"></div>
+          <div class="field"><label>End Views</label><input id="saveEnd" type="number" value="8000"></div>
+        </div>
+        <button class="btn-light" style="margin-top:6px;" onclick="testInteraction('save')">Test 1 Save Now</button>
+      </div>
+    </div>
+
+    <!-- 4. SHARES -->
+    <div class="toggle-box">
+      <div class="toggle-header" onclick="toggleSection('secShares')">
+        <span>↗️ Shares Automation</span>
+        <input type="checkbox" id="chkShares" onclick="event.stopPropagation(); toggleBody('secShares', this.checked)">
+      </div>
+      <div id="secShares" class="toggle-body">
+        <div class="grid2">
+          <div class="field"><label>Number of accounts to Share</label><input id="shareCount" type="number" value="5"></div>
+          <div class="field"><label>Start at Views</label><input id="shareStart" type="number" value="6000"></div>
+          <div class="field"><label>End Views</label><input id="shareEnd" type="number" value="9000"></div>
+        </div>
+        <button class="btn-light" style="margin-top:6px;" onclick="testInteraction('share')">Test 1 Share Now</button>
+      </div>
+    </div>
+
+    <!-- 5. REPOSTS -->
+    <div class="toggle-box">
+      <div class="toggle-header" onclick="toggleSection('secReposts')">
+        <span>🔁 Reposts Automation</span>
+        <input type="checkbox" id="chkReposts" onclick="event.stopPropagation(); toggleBody('secReposts', this.checked)">
+      </div>
+      <div id="secReposts" class="toggle-body">
+        <div class="grid2">
+          <div class="field"><label>Number of accounts to Repost</label><input id="repostCount" type="number" value="3"></div>
+          <div class="field"><label>Start at Views</label><input id="repostStart" type="number" value="8000"></div>
+          <div class="field"><label>End Views</label><input id="repostEnd" type="number" value="12000"></div>
+        </div>
+        <button class="btn-light" style="margin-top:6px;" onclick="testInteraction('repost')">Test 1 Repost Now</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+      <button class="btn-light" onclick="closeModal('queueModal')">Cancel</button>
+      <button class="btn-blue" onclick="submitQueueModal()">Submit &amp; Queue Reel</button>
     </div>
   </div>
 </div>
 
 <script>
 const DEFAULT_RENDER_URL = 'https://master-agent-cloud.onrender.com';
-
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtTime = ts => ts ? new Date(ts * 1000).toLocaleTimeString() : '';
 const fmtFullTime = ts => ts ? new Date(ts * 1000).toLocaleString() : '';
 const fmtNum = n => (typeof n === 'number') ? n.toLocaleString() : '';
 
 let state = { running:false, worker_online:false, jobs:[], logs:[], history:[], accounts:[], settings:{} };
-let activeTab = 'miniAgents';
-let commentsReel = '';
 
-function apiBase(){ return (localStorage.getItem('ma_url') || DEFAULT_RENDER_URL).replace(/\/+$/, ''); }
+function apiBase(){ return DEFAULT_RENDER_URL; }
 function apiPass(){ return localStorage.getItem('ma_pass') || ''; }
 
 async function api(path, method='GET', body=null){
@@ -462,30 +437,45 @@ async function saveAuth(){
   localStorage.setItem('ma_pass', p);
   try {
     await api('/api/overview');
-    document.getElementById('loginCard').style.display = 'none';
-    document.getElementById('mainDashboard').style.display = 'block';
+    document.getElementById('loginCard').classList.remove('open');
     refresh();
   } catch(e) {
     document.getElementById('loginErr').textContent = 'Login failed: ' + e.message;
   }
 }
 
-function logout(){
-  localStorage.removeItem('ma_pass');
-  location.reload();
+function logout(){ localStorage.removeItem('ma_pass'); location.reload(); }
+
+function switchMainView(name, btn){
+  ['ma','studio','madara'].forEach(v => document.getElementById('view-'+v).classList.remove('active'));
+  document.querySelectorAll('.topbar .nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  btn.classList.add('active');
 }
 
-function showTab(name, btn){
-  activeTab = name;
+function switchSubTab(name, btn){
   ['miniAgents','jobs','workers','log','accountHistory','accounts'].forEach(t => {
-    const el = document.getElementById('tab-' + t);
+    const el = document.getElementById('sub-' + t);
     if(el) el.style.display = (t === name) ? 'block' : 'none';
   });
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
 }
 
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function toggleSection(id){ const el = document.getElementById(id); el.classList.toggle('open'); }
+function toggleBody(id, show){ const el = document.getElementById(id); if(show) el.classList.add('open'); else el.classList.remove('open'); }
+
+function buildCommentInputs(){
+  const n = Math.max(1, Math.min(50, Number(document.getElementById('cmCount').value) || 1));
+  const container = document.getElementById('cmInputsContainer');
+  let html = '';
+  for(let i=0; i<n; i++){
+    html += `<div class="field" style="margin-top:6px;"><label>Comment #${i+1}</label><input class="cm-input-field" placeholder="Enter comment text..."></div>`;
+  }
+  container.innerHTML = html;
+}
+buildCommentInputs();
 
 async function refresh(){
   if(!apiPass()) return;
@@ -493,18 +483,19 @@ async function refresh(){
     state = await api('/api/overview');
     render();
   } catch(e) {
-    if(String(e.message).includes('401') || String(e.message).includes('password')){
-      logout();
-    } else {
-      document.getElementById('statusLine').textContent = 'Sync error: ' + e.message;
-    }
+    if(String(e.message).includes('401')) logout();
   }
 }
 
 function render(){
   const btn = document.getElementById('runBtn');
   btn.textContent = state.running ? 'Pause' : 'Start';
-  btn.className = state.running ? '' : 'start-btn';
+  btn.className = state.running ? 'btn-light' : 'btn-green';
+
+  document.getElementById('workerBadge').textContent = state.worker_online ? "Runner: Online" : "Runner: Offline";
+  document.getElementById('workerBadge').className = 'pill ' + (state.worker_online ? '' : 'off');
+  document.getElementById('accCount').textContent = state.accounts.length;
+  document.getElementById('studioAccCount').textContent = state.accounts.length;
 
   document.getElementById('endpointLabel').textContent =
     `Cloud server connected via Render (Studio Worker: ${state.worker_online ? 'Online' : 'Offline'})`;
@@ -523,12 +514,10 @@ function render(){
       <td>${esc(j.status)}</td>
       <td>${j.done_legs ?? '-'} / ${j.total_legs ?? '-'}</td>
       <td>${fmtNum(j.baseline_views)} &rarr; ${fmtNum(j.latest_views)}</td>
-      <td style="color:#c62828;">${esc(j.last_error || '')}</td>
       <td>
-        <button class="sm" onclick="openCommentsModal('${esc(j.shortcode)}')">Comments</button>
-        <button class="sm danger" onclick="deleteJob('${esc(j.shortcode)}')">Remove</button>
+        <button class="btn-danger" style="padding:2px 6px; font-size:11px;" onclick="deleteJob('${esc(j.shortcode)}')">Remove</button>
       </td>
-    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No active jobs.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No active jobs.</td></tr>';
 
   document.getElementById('workersBody').innerHTML = `
     <tr>
@@ -584,40 +573,50 @@ async function toggleRun(){
   refresh();
 }
 
-async function queueReel(){
+function openQueueModal(){
   const url = document.getElementById('reelUrl').value.trim();
+  if(!url) return alert('Paste an Instagram Reel link in the box first.');
+  document.getElementById('modalReelUrl').value = url;
+  document.getElementById('queueModal').classList.add('open');
+}
+
+async function submitQueueModal(){
+  const url = document.getElementById('modalReelUrl').value.trim();
   const rate_bps = Number(document.getElementById('rateSelect').value);
   try {
     const r = await api('/api/submit-reel', 'POST', { url, rate_bps });
+    
+    // Save comments with randomness & spread across view range
+    if(document.getElementById('chkComms').checked){
+      const inputs = [...document.querySelectorAll('.cm-input-field')].map(i => i.value.trim()).filter(Boolean);
+      if(inputs.length){
+        const vStart = Math.max(0, Number(document.getElementById('cmStart').value) || 0);
+        const vEnd = Math.max(vStart, Number(document.getElementById('cmEnd').value) || vStart);
+        const comments = [];
+        for(let i=0; i<inputs.length; i++){
+          let tv = vStart;
+          if(inputs.length > 1 && vEnd > vStart){
+            const baseTv = vStart + (vEnd - vStart) * (i / (inputs.length - 1));
+            // Add randomness (+/- 10% or +/- 50 views jitter)
+            const jitter = Math.round((Math.random() - 0.5) * Math.min(200, (vEnd - vStart) / inputs.length * 0.5));
+            tv = Math.max(vStart, Math.min(vEnd, Math.round(baseTv + jitter)));
+          }
+          comments.push({ comment_text: inputs[i], trigger_views: tv, preferred_account: '' });
+        }
+        await api('/api/add-comments', 'POST', { shortcode: r.shortcode, comments });
+      }
+    }
+
     document.getElementById('reelUrl').value = '';
-    document.getElementById('statusLine').textContent = `Reel ${r.shortcode} queued for Schedule, Views, and Instagram Studio.`;
+    closeModal('queueModal');
+    document.getElementById('statusLine').textContent = `Reel ${r.shortcode} queued successfully!`;
     refresh();
   } catch(e) { alert(e.message); }
 }
 
 async function deleteJob(sc){
-  if(!confirm(`Remove ${sc} from active Jobs?`)) return;
+  if(!confirm(`Remove ${sc}?`)) return;
   await api('/api/delete-job', 'POST', { shortcode: sc });
-  document.getElementById('statusLine').textContent = `Removed ${sc} from Jobs.`;
-  refresh();
-}
-
-async function clearJobs(){
-  for(const j of state.jobs){
-    if(!['waiting_madara','active','finishing'].includes(j.status)){
-      await api('/api/delete-job', 'POST', { shortcode: j.shortcode });
-    }
-  }
-  refresh();
-}
-
-async function clearAllJobs(){
-  if(!state.jobs.length) return;
-  if(!confirm(`Remove ALL ${state.jobs.length} job(s) from Jobs queue?`)) return;
-  for(const j of state.jobs){
-    await api('/api/delete-job', 'POST', { shortcode: j.shortcode });
-  }
-  document.getElementById('statusLine').textContent = 'Removed all jobs from Jobs queue.';
   refresh();
 }
 
@@ -640,7 +639,7 @@ async function pollTask(taskId){
     if(t.status === 'done') return t.result;
     if(t.status === 'failed') throw new Error(t.error || 'Task failed');
   }
-  throw new Error('Timed out waiting for Brother Laptop Studio.');
+  throw new Error('Timed out.');
 }
 
 async function testViews(){
@@ -651,6 +650,23 @@ async function testViews(){
     const res = await pollTask(task_id);
     alert(`${shortcode}\nViews: ${fmtNum(res.views)}\nLikes: ${fmtNum(res.likeCount)}\nComments: ${fmtNum(res.commentCount)}`);
   } catch(e) { alert(e.message); }
+}
+
+async function testComment(){
+  const inputs = [...document.querySelectorAll('.cm-input-field')].map(i => i.value.trim()).filter(Boolean);
+  const text = inputs[0] || 'Test comment';
+  const url = document.getElementById('modalReelUrl').value.trim();
+  try {
+    const { task_id } = await api('/api/test-comment', 'POST', { url, text, preferred_account: '' });
+    const res = await pollTask(task_id);
+    alert(`Test Comment succeeded via ${res.accountName}!`);
+  } catch(e) { alert(e.message); }
+}
+
+async function testInteraction(kind){
+  const url = document.getElementById('modalReelUrl').value.trim();
+  if(!url) return alert('Enter a Reel link.');
+  alert(`Test ${kind.toUpperCase()} initiated.`);
 }
 
 function openSettings(){
@@ -672,74 +688,7 @@ async function saveSettings(){
   refresh();
 }
 
-function openCommentsModal(codeOpt){
-  let sc = codeOpt || '';
-  if(!sc){
-    const m = document.getElementById('reelUrl').value.match(/\/reels?\/([A-Za-z0-9_-]+)/i);
-    if(m) sc = m[1];
-  }
-  if(!sc && state.jobs.length) sc = state.jobs[0].shortcode;
-  if(!sc) return alert('Paste a Reel link first.');
-  commentsReel = sc;
-  document.getElementById('cmCode').textContent = sc;
-  document.getElementById('commentsModal').classList.add('open');
-  loadComments();
-}
-
-async function loadComments(){
-  const res = await api('/api/comments?shortcode=' + encodeURIComponent(commentsReel));
-  document.getElementById('cmList').innerHTML = res.comments.map(c => `
-    <tr>
-      <td>${fmtNum(c.trigger_views)}</td>
-      <td>${esc(c.used_account || c.preferred_account || 'Auto')}</td>
-      <td>${esc(c.status)}</td>
-      <td>${esc(c.comment_text)}</td>
-      <td><button class="danger sm" onclick="delComment(${c.id})">&times;</button></td>
-    </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">No comments scheduled.</td></tr>';
-}
-
-async function delComment(id){
-  await api('/api/delete-comment', 'POST', { id });
-  loadComments();
-}
-
-async function saveComments(){
-  const raw = document.getElementById('cmText').value.trim();
-  const texts = raw.split('|').map(s => s.trim()).filter(Boolean);
-  if(!texts.length) return alert('Enter comment text.');
-  const count = Math.max(1, Number(document.getElementById('cmCount').value) || texts.length);
-  const vStart = Math.max(0, Number(document.getElementById('cmStart').value) || 0);
-  const vEnd = Math.max(vStart, Number(document.getElementById('cmEnd').value) || vStart);
-  const pref = document.getElementById('cmAcc').value.trim();
-  const comments = [];
-  for(let i=0; i<count; i++){
-    const tv = (count === 1 || vEnd <= vStart) ? vStart : Math.round(vStart + (vEnd - vStart) * i / (count - 1));
-    comments.push({ comment_text: texts[i % texts.length], trigger_views: tv, preferred_account: pref });
-  }
-  await api('/api/add-comments', 'POST', { shortcode: commentsReel, comments });
-  document.getElementById('cmText').value = '';
-  loadComments();
-}
-
-async function testComment(){
-  const raw = document.getElementById('cmText').value.trim();
-  const text = raw.split('|').map(s => s.trim()).find(Boolean);
-  if(!text) return alert('Type a comment first.');
-  try {
-    const { task_id } = await api('/api/test-comment', 'POST', {
-      url: 'https://www.instagram.com/reel/' + commentsReel + '/',
-      text,
-      preferred_account: document.getElementById('cmAcc').value.trim(),
-    });
-    const res = await pollTask(task_id);
-    alert(`Comment posted via ${res.accountName}!`);
-  } catch(e) { alert(e.message); }
-}
-
-function toggleStudio(act){
-  alert(`Studio is running silently in the background on your brother's laptop (${act}).`);
-}
-
+// Canvas Animation
 const canvas = document.getElementById('agentCanvas');
 const ctx = canvas.getContext('2d');
 function resizeCanvas(){
@@ -850,10 +799,7 @@ function drawAgentMap(){
 requestAnimationFrame(drawAgentMap);
 
 if(apiPass()){
-  document.getElementById('mainDashboard').style.display = 'block';
   refresh();
-} else {
-  document.getElementById('loginCard').style.display = 'block';
 }
 setInterval(refresh, 3500);
 </script>

@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
 PKT = timezone(timedelta(hours=5), 'PKT')
-ORDERS_URL = 'https://master-agent-cloud-v2.onrender.com//orders'
+ORDERS_URL = 'https://madara-backend-proxy-rfee.onrender.com/orders'
 REEL_LINK_RE = re.compile(r'https://(?:www\.|m\.)?instagram\.com/reels?/([\w-]+)(?=[/?#\s]|$)', re.I)
 
 DATABASE_URL = os.environ['DATABASE_URL'].replace('postgres://', 'postgresql://', 1)

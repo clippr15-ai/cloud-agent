@@ -574,9 +574,10 @@ async function toggleRun(){
 }
 
 function openQueueModal(){
-  const url = document.getElementById('reelUrl').value.trim();
-  if(!url) return alert('Paste an Instagram Reel link in the box first.');
-  document.getElementById('modalReelUrl').value = url;
+  const urlBox = document.getElementById('reelUrl');
+  const url = urlBox ? urlBox.value.trim() : '';
+  const modalInput = document.getElementById('modalReelUrl');
+  if(modalInput) modalInput.value = url;
   document.getElementById('queueModal').classList.add('open');
 }
 

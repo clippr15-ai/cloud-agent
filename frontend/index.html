@@ -480,6 +480,7 @@ async function refresh(){
   if(!apiPass()) return;
   try {
     state = await api('/api/overview');
+    document.getElementById('loginCard').classList.remove('open');
     render();
   } catch(e) {
     if(String(e.message).includes('401')) logout();

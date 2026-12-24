@@ -789,12 +789,14 @@ def worker_heartbeat(body: dict):
         set_setting(conn, 'worker_last_seen', str(now))
         accounts = body.get('accounts')
         if isinstance(accounts, list) and accounts:
-            conn.execute('DELETE FROM studio_accounts')
-            for acc in accounts:
-                conn.execute("""
-                    INSERT INTO studio_accounts (idx, id, name, handle, updated_at)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (int(acc.get('index') or 0), acc['id'], acc.get('name', ''), acc.get('handle', ''), now))
+            with conn.transaction():
+                conn.execute('SELECT pg_advisory_xact_lock(74109321)')
+                conn.execute('DELETE FROM studio_accounts')
+                for acc in accounts:
+                    conn.execute("""
+                        INSERT INTO studio_accounts (idx, id, name, handle, updated_at)
+                        VALUES (%s, %s, %s, %s, %s)
+                    """, (int(acc.get('index') or 0), acc['id'], acc.get('name', ''), acc.get('handle', ''), now))
         cfg = get_settings(conn)
     return {'ok': True, 'delay_seconds': int(cfg.get('delay_seconds') or 25)}
 

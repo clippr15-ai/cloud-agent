@@ -45,7 +45,7 @@ def init_db():
                 order_id TEXT,
                 done_legs INTEGER,
                 total_legs INTEGER,
-                status TEXT NOT NULL DEFAULT 'waiting_madara',
+                status TEXT NOT NULL DEFAULT 'waiting_pain',
                 baseline_views INTEGER,
                 previous_views INTEGER,
                 latest_views INTEGER,
@@ -224,7 +224,7 @@ def extract_shortcode(link):
     return m.group(1)
 
 
-def fetch_madara_orders():
+def fetch_pain_orders():
     req = Request(ORDERS_URL, headers={'User-Agent': 'MasterAgentCloud/1.0'})
     with urlopen(req, timeout=15) as resp:
         data = json.load(resp)
@@ -236,7 +236,7 @@ def fetch_madara_orders():
                 return data[k]
         if 'link' in data and 'status' in data:
             return [data]
-    raise ValueError('Unexpected Madara response')
+    raise ValueError('Unexpected pain response')
 
 
 def pick_reader_account(conn, accounts, cfg, campaign):
@@ -378,12 +378,12 @@ def coordinator_tick(state_mem):
         interval = max(60, int(cfg.get('views_interval_seconds') or 300))
 
         active_camps = conn.execute(
-            "SELECT * FROM campaigns WHERE status IN ('waiting_madara', 'active')"
+            "SELECT * FROM campaigns WHERE status IN ('waiting_pain', 'active')"
         ).fetchall()
-        if active_camps and now - state_mem['last_madara'] >= 20:
-            state_mem['last_madara'] = now
+        if active_camps and now - state_mem['last_pain'] >= 20:
+            state_mem['last_pain'] = now
             try:
-                orders = fetch_madara_orders()
+                orders = fetch_pain_orders()
             except (HTTPError, URLError, ValueError, OSError):
                 orders = None
 
@@ -406,7 +406,7 @@ def coordinator_tick(state_mem):
                                 running_match = o
                                 break
 
-                    if camp['status'] == 'waiting_madara' and running_match:
+                    if camp['status'] == 'waiting_pain' and running_match:
                         done_l = running_match.get('doneLegs')
                         tot_l = running_match.get('totalLegs')
                         conn.execute("""
@@ -415,7 +415,7 @@ def coordinator_tick(state_mem):
                             WHERE shortcode=%s
                         """, (running_match.get('id'), done_l, tot_l, sc))
                         log_activity(conn, sc, 'Order Linked',
-                                     details=f"Madara {running_match.get('id')} ({done_l}/{tot_l} legs)")
+                                     details=f"pain {running_match.get('id')} ({done_l}/{tot_l} legs)")
                     elif camp['status'] == 'active':
                         finished = False
                         done_l = camp['done_legs']
@@ -445,7 +445,7 @@ def coordinator_tick(state_mem):
                             """, (done_l, tot_l, final_tot, final_tot, sc))
                             log_activity(conn, sc, 'Order Finishing', camp['latest_views'],
                                          camp['video_likes'], camp['video_comments'],
-                                         f'Madara {oid} finished; checking views for 10m ({final_tot} checks)')
+                                         f'pain {oid} finished; checking views for 10m ({final_tot} checks)')
                         else:
                             conn.execute(
                                 'UPDATE campaigns SET done_legs=%s, total_legs=%s WHERE shortcode=%s',
@@ -480,7 +480,7 @@ def coordinator_tick(state_mem):
 
 
 def bg_loop(stop_event):
-    state_mem = {'last_madara': 0.0}
+    state_mem = {'last_pain': 0.0}
     while not stop_event.wait(4):
         try:
             coordinator_tick(state_mem)
@@ -596,17 +596,17 @@ def api_submit_reel(body: dict):
     reel_url = f'https://www.instagram.com/reel/{shortcode}/'
     with get_conn() as conn:
         existing = conn.execute(
-            "SELECT shortcode FROM campaigns WHERE shortcode=%s AND status IN ('waiting_madara','active','finishing')",
+            "SELECT shortcode FROM campaigns WHERE shortcode=%s AND status IN ('waiting_pain','active','finishing')",
             (shortcode,),
         ).fetchone()
         if existing:
             raise HTTPException(400, f'{shortcode} is already active in Jobs.')
         conn.execute("""
             INSERT INTO campaigns (shortcode, url, rate_bps, status, next_check_at, created_at)
-            VALUES (%s, %s, %s, 'waiting_madara', 0, %s)
+            VALUES (%s, %s, %s, 'waiting_pain', 0, %s)
             ON CONFLICT (shortcode) DO UPDATE SET
                 url=EXCLUDED.url, rate_bps=EXCLUDED.rate_bps, order_id=NULL, done_legs=NULL,
-                total_legs=NULL, status='waiting_madara', baseline_views=NULL, previous_views=NULL,
+                total_legs=NULL, status='waiting_pain', baseline_views=NULL, previous_views=NULL,
                 latest_views=NULL, finishing=FALSE, final_checks_left=0, last_error='',
                 next_check_at=0, created_at=EXCLUDED.created_at
         """, (shortcode, reel_url, rate_bps, time.time()))

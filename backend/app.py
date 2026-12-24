@@ -220,7 +220,7 @@ def match_preferred(usable, pref):
 def extract_shortcode(link):
     m = REEL_LINK_RE.search((link or '').strip())
     if not m:
-        raise HTTPException(400, 'Enter a valid https://www.instagram.com/reel/... link')
+        raise Exception(400, 'Enter a valid https://www.instagram.com/reel/... link')
     return m.group(1)
 
 
